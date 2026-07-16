@@ -1,0 +1,262 @@
+# Default high-signal pattern set for talon.
+# Load your own additions/overrides with --patterns <file.yaml|.json>.
+#
+# Fields per pattern:
+#   name:     unique identifier
+#   type:     secret | secret-generic | endpoint | subdomain | bucket
+#   regex:    Go (RE2) regular expression
+#   group:    capture group used as the finding value (0 = whole match)
+#   severity: info | low | medium | high
+#   public:   true  -> "expected-public — triage for misconfig" (not a confirmed secret)
+#   entropy:  true  -> value must pass the Shannon-entropy gate to be reported
+#   validate: optional validator name this token type maps to (aws, github, ...)
+
+patterns:
+  # ---- Cloud provider keys ------------------------------------------------
+  - name: aws-access-key-id
+    type: secret
+    regex: '\b((?:AKIA|ABIA|ACCA|ASIA)[0-9A-Z]{16})\b'
+    group: 1
+    severity: high
+    validate: aws
+  - name: aws-secret-access-key
+    type: secret
+    regex: '(?i)aws_?(?:secret|sk)[^a-z0-9]{0,20}["'']?([A-Za-z0-9/+=]{40})["'']?'
+    group: 1
+    severity: high
+    entropy: true
+  - name: aws-mws-auth-token
+    type: secret
+    regex: 'amzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+    severity: high
+
+  # ---- Google -------------------------------------------------------------
+  - name: google-api-key
+    type: secret
+    regex: '\bAIza[0-9A-Za-z\-_]{35}\b'
+    severity: medium
+    public: true
+  - name: google-oauth-client-id
+    type: secret
+    regex: '\b[0-9]+-[0-9a-z_]{32}\.apps\.googleusercontent\.com\b'
+    severity: low
+    public: true
+  - name: gcp-service-account
+    type: secret
+    regex: '"type":\s*"service_account"'
+    severity: high
+  - name: firebase-cloud-messaging
+    type: secret
+    regex: '\bAAAA[A-Za-z0-9_-]{7}:[A-Za-z0-9_-]{140}\b'
+    severity: medium
+
+  # ---- Source code / package hosts ---------------------------------------
+  - name: github-pat-classic
+    type: secret
+    regex: '\bghp_[0-9A-Za-z]{36}\b'
+    severity: high
+    validate: github
+  - name: github-pat-fine-grained
+    type: secret
+    regex: '\bgithub_pat_[0-9A-Za-z_]{82}\b'
+    severity: high
+    validate: github
+  - name: github-oauth-token
+    type: secret
+    regex: '\bgho_[0-9A-Za-z]{36}\b'
+    severity: high
+    validate: github
+  - name: github-app-token
+    type: secret
+    regex: '\b(?:ghu|ghs)_[0-9A-Za-z]{36}\b'
+    severity: high
+  - name: gitlab-pat
+    type: secret
+    regex: '\bglpat-[0-9A-Za-z\-_]{20}\b'
+    severity: high
+    validate: gitlab
+  - name: npm-access-token
+    type: secret
+    regex: '\bnpm_[0-9A-Za-z]{36}\b'
+    severity: high
+
+  # ---- Payment ------------------------------------------------------------
+  - name: stripe-secret-key
+    type: secret
+    regex: '\b(sk|rk)_live_[0-9A-Za-z]{20,247}\b'
+    group: 0
+    severity: high
+    validate: stripe
+  - name: stripe-publishable-key
+    type: secret
+    regex: '\bpk_live_[0-9A-Za-z]{20,247}\b'
+    severity: low
+    public: true
+  - name: stripe-test-key
+    type: secret
+    regex: '\b(?:sk|pk|rk)_test_[0-9A-Za-z]{20,247}\b'
+    severity: low
+    public: true
+  - name: square-access-token
+    type: secret
+    regex: '\bsq0atp-[0-9A-Za-z\-_]{22}\b'
+    severity: high
+  - name: paypal-braintree-token
+    type: secret
+    regex: 'access_token\$production\$[0-9a-z]{16}\$[0-9a-f]{32}'
+    severity: high
+
+  # ---- Messaging / comms --------------------------------------------------
+  - name: slack-token
+    type: secret
+    regex: '\bxox[baprs]-[0-9A-Za-z-]{10,72}\b'
+    severity: high
+    validate: slack
+  - name: slack-webhook
+    type: secret
+    regex: 'https://hooks\.slack\.com/services/T[0-9A-Za-z_]{8,}/B[0-9A-Za-z_]{8,}/[0-9A-Za-z_]{24}'
+    severity: high
+  - name: twilio-api-key
+    type: secret
+    regex: '\bSK[0-9a-f]{32}\b'
+    severity: high
+  - name: twilio-account-sid
+    type: secret
+    regex: '\bAC[0-9a-f]{32}\b'
+    severity: medium
+  - name: sendgrid-api-key
+    type: secret
+    regex: '\bSG\.[0-9A-Za-z\-_]{22}\.[0-9A-Za-z\-_]{43}\b'
+    severity: high
+    validate: sendgrid
+  - name: mailgun-api-key
+    type: secret
+    regex: '\bkey-[0-9a-f]{32}\b'
+    severity: high
+  - name: mailchimp-api-key
+    type: secret
+    regex: '\b[0-9a-f]{32}-us[0-9]{1,2}\b'
+    severity: high
+  - name: postmark-token
+    type: secret
+    regex: '(?i)postmark[^a-z0-9]{0,20}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'
+    group: 1
+    severity: medium
+
+  # ---- Monitoring / infra -------------------------------------------------
+  - name: sentry-dsn
+    type: secret
+    regex: 'https://[0-9a-f]{32}@[0-9a-z.\-]+/[0-9]+'
+    severity: low
+    public: true
+  - name: datadog-api-key
+    type: secret
+    regex: '(?i)datadog[^a-z0-9]{0,20}([0-9a-f]{32})'
+    group: 1
+    severity: high
+  - name: new-relic-key
+    type: secret
+    regex: '\bNRAK-[0-9A-Z]{27}\b'
+    severity: high
+  - name: pagerduty-token
+    type: secret
+    regex: '\b[0-9a-zA-Z_+\-]{20}u-[0-9a-zA-Z_+\-]{5}\b'
+    severity: medium
+  - name: heroku-api-key
+    type: secret
+    regex: '(?i)heroku[^a-z0-9]{0,20}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'
+    group: 1
+    severity: high
+
+  # ---- Private keys -------------------------------------------------------
+  - name: private-key-block
+    type: secret
+    regex: '-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----'
+    severity: high
+  - name: ssh-private-key-header
+    type: secret
+    regex: '-----BEGIN OPENSSH PRIVATE KEY-----'
+    severity: high
+
+  # ---- Generic assignments (entropy-gated) --------------------------------
+  - name: generic-api-key
+    type: secret-generic
+    regex: '(?i)(?:api[_-]?key|apikey|api[_-]?secret)["'']?\s*[:=]\s*["'']([0-9A-Za-z\-_.=+/]{16,80})["'']'
+    group: 1
+    severity: medium
+    entropy: true
+  - name: generic-secret
+    type: secret-generic
+    regex: '(?i)(?:secret|client[_-]?secret)["'']?\s*[:=]\s*["'']([0-9A-Za-z\-_.=+/]{12,80})["'']'
+    group: 1
+    severity: medium
+    entropy: true
+  - name: generic-token
+    type: secret-generic
+    regex: '(?i)(?:auth[_-]?token|access[_-]?token|bearer[_-]?token|token)["'']?\s*[:=]\s*["'']([0-9A-Za-z\-_.=+/]{16,120})["'']'
+    group: 1
+    severity: medium
+    entropy: true
+  - name: generic-password
+    type: secret-generic
+    regex: '(?i)(?:password|passwd|pwd)["'']?\s*[:=]\s*["'']([^"''\s]{6,60})["'']'
+    group: 1
+    severity: low
+    entropy: true
+  - name: basic-auth-in-url
+    type: secret
+    regex: '\b[a-z][a-z0-9+.\-]*://[^/\s:@]+:([^/\s:@]{3,})@[^/\s]+'
+    group: 1
+    severity: high
+    entropy: true
+
+  # ---- Cloud storage buckets ---------------------------------------------
+  - name: s3-bucket-url
+    type: bucket
+    regex: '\b[a-z0-9][a-z0-9.\-]{1,61}[a-z0-9]\.s3(?:[.\-][a-z0-9\-]+)?\.amazonaws\.com\b'
+    severity: low
+  - name: s3-bucket-path
+    type: bucket
+    regex: '\bs3://[a-z0-9][a-z0-9.\-]{1,61}[a-z0-9]\b'
+    severity: low
+  - name: s3-virtual-host
+    type: bucket
+    regex: '\bs3(?:[.\-][a-z0-9\-]+)?\.amazonaws\.com/[a-z0-9][a-z0-9.\-]{1,61}[a-z0-9]\b'
+    severity: low
+  - name: gcs-bucket
+    type: bucket
+    regex: '\b(?:storage\.googleapis\.com|storage\.cloud\.google\.com)/[a-z0-9][a-z0-9._\-]{1,61}[a-z0-9]\b'
+    severity: low
+  - name: gcs-bucket-alt
+    type: bucket
+    regex: '\b[a-z0-9][a-z0-9._\-]{1,61}[a-z0-9]\.storage\.googleapis\.com\b'
+    severity: low
+  - name: azure-blob
+    type: bucket
+    regex: '\b[a-z0-9]{3,24}\.blob\.core\.windows\.net(?:/[a-z0-9\-]+)?\b'
+    severity: low
+  - name: azure-sas-token
+    type: secret
+    regex: '(?i)\bsig=[0-9a-zA-Z%]{43,53}%3d\b'
+    severity: high
+
+  # ---- Endpoints & URLs ---------------------------------------------------
+  - name: full-url
+    type: endpoint
+    regex: '\bhttps?://[a-zA-Z0-9._\-]+(?:\:[0-9]{2,5})?(?:/[a-zA-Z0-9._~:/?#\[\]@!$&()*+,;=%\-]*)?'
+    severity: info
+  - name: api-path
+    type: endpoint
+    regex: '["''`](/(?:api|v[0-9]|rest|graphql|internal|admin|auth|oauth|user|users|account|gateway|service|svc)/[a-zA-Z0-9._~:/?#\[\]@!$&()*+,;=%\-]{1,200})["''`]'
+    group: 1
+    severity: low
+  - name: relative-path
+    type: endpoint
+    regex: '["''`](/[a-zA-Z0-9_\-]+(?:/[a-zA-Z0-9_\-.]+){1,8})["''`]'
+    group: 1
+    severity: info
+  - name: graphql-operation
+    type: endpoint
+    regex: '(?i)(?:query|mutation|subscription)\s+([A-Za-z][A-Za-z0-9_]{2,60})\s*[({]'
+    group: 1
+    severity: info

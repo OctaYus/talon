@@ -1,0 +1,14 @@
+# Compiled binary
+/talon
+talon.exe
+
+# Default scan output directories
+/out/
+*-out/
+talon-out/
+
+# Editor / OS noise
+.DS_Store
+*.swp
+.idea/
+.vscode/
